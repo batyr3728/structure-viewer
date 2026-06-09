@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultimate Archive Explorer — ZIP, 7z, RAR, TAR и всё-всё-всё</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Шапка с темой -->
+        <header>
+            <div class="header-content">
+                <h1><i class="fas fa-boxes"></i> Ultimate Archive Explorer</h1>
+                <div class="header-controls">
+                    <button id="themeToggle" class="icon-btn">
+                        <i class="fas fa-moon"></i>
+                    </button>
+                    <button id="historyBtn" class="icon-btn">
+                        <i class="fas fa-history"></i>
+                    </button>
+                </div>
+            </div>
+            <p>Поддерживает: ZIP, 7z, RAR, TAR, GZIP, TGZ, CAB, ARJ</p>
+        </header>
+
+        <div class="main-grid">
+            <!-- Левая панель: очередь загрузки -->
+            <div class="sidebar">
+                <div class="section-title">
+                    <i class="fas fa-queue"></i> Очередь загрузки
+                    <button id="clearQueueBtn" class="small-btn">Очистить всё</button>
+                </div>
+                <div id="queueList" class="queue-list"></div>
+                
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt upload-icon"></i>
+                    <p>Перетащи архивы сюда или <span class="browse-link">выбери файлы</span></p>
+                    <input type="file" id="fileInput" multiple accept=".zip,.7z,.rar,.tar,.gz,.tgz,.cab,.arj" hidden>
+                </div>
+
+                <!-- История -->
+                <div class="section-title" style="margin-top: 20px;">
+                    <i class="fas fa-history"></i> История (последние 5)
+                </div>
+                <div id="historyList" class="history-list"></div>
+            </div>
+
+            <!-- Правая панель: содержимое -->
+            <div class="content">
+                <!-- Прогресс-бар -->
+                <div id="progressBar" class="progress-bar" style="display: none;">
+                    <div class="progress-fill"></div>
+                    <span class="progress-text">0%</span>
+                </div>
+
+                <!-- Управление текущим архивом -->
+                <div class="current-archive-info" id="currentArchiveInfo" style="display: none;">
+                    <div>
+                        <strong><i class="fas fa-file-archive"></i> <span id="currentArchiveName"></span></strong>
+                        <span id="archiveStats" class="stats-badge"></span>
+                    </div>
+                    <div class="archive-actions">
+                        <button id="viewModeBtn" class="small-btn"><i class="fas fa-eye"></i> Режим просмотра</button>
+                        <button id="compareBtn" class="small-btn"><i class="fas fa-balance-scale"></i> Сравнить</button>
+                        <button id="exportJsonBtn" class="small-btn"><i class="fas fa-code"></i> JSON</button>
+                        <button id="exportXmlBtn" class="small-btn"><i class="fas fa-file-code"></i> XML</button>
+                        <button id="exportCsvBtn" class="small-btn"><i class="fas fa-table"></i> CSV</button>
+                        <button id="copyTreeBtn" class="small-btn"><i class="fas fa-copy"></i> Копировать</button>
+                        <button id="downloadTreeBtn" class="small-btn"><i class="fas fa-download"></i> .txt</button>
+                    </div>
+                </div>
+
+                <!-- Поиск -->
+                <div class="search-bar" id="searchBar" style="display: none;">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Поиск... (Ctrl+F)" autocomplete="off">
+                    <button id="searchPrevBtn" class="small-btn"><i class="fas fa-arrow-up"></i></button>
+                    <button id="searchNextBtn" class="small-btn"><i class="fas fa-arrow-down"></i></button>
+                    <span id="searchCounter" class="search-counter"></span>
+                    <button id="clearSearchBtn" class="small-btn"><i class="fas fa-times"></i></button>
+                </div>
+
+                <!-- Результат: дерево или просмотр файла -->
+                <div id="treeView" class="tree-view" style="display: none;">
+                    <pre id="treeOutput"><code></code></pre>
+                </div>
+
+                <div id="fileViewer" class="file-viewer" style="display: none;">
+                    <div class="file-viewer-header">
+                        <span id="viewerFileName"></span>
+                        <button id="closeViewerBtn" class="small-btn"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div id="fileContent" class="file-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка сравнения -->
+    <div id="compareModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-balance-scale"></i> Сравнение архивов</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <select id="compareArchive1" class="compare-select"></select>
+                <select id="compareArchive2" class="compare-select"></select>
+                <button id="doCompareBtn" class="btn-primary">Сравнить</button>
+                <div id="compareResult" class="compare-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модалка пароля -->
+    <div id="passwordModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-lock"></i> ZIP с паролем</h3>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Архив <strong id="passwordArchiveName"></strong> защищён паролем</p>
+                <input type="password" id="zipPassword" placeholder="Введите пароль" class="password-input">
+                <button id="submitPasswordBtn" class="btn-primary">Разблокировать</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.0/umd/index.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
